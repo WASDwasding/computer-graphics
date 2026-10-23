@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!--
+  文件：index.html
+
+  AP2 的页面入口。它自己不算矩阵，只把零件拼到一页上：
+    左侧参数面板     逻辑在 js/ui.js
+    canvas           绘制在 js/main.js
+    两段着色器       initShaders 按 id 读取
+    Common/          教材工具库
+    js/main.js       模块入口
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AP2 · 太阳系</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">计算机图形学 · Assigned Project 2</p>
+      <h1>三维层级场景：太阳系</h1>
+    </div>
+    <p class="topbar-note">WebGL 2.0 · 模型矩阵逐级相乘</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="参数面板">
+      <fieldset>
+        <legend>层级</legend>
+        <p id="formula" class="formula"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>运动</legend>
+        <label class="slider-field">
+          <span>公转速度 <strong id="orbit-speed-value">1.0×</strong></span>
+          <input id="orbit-speed" type="range" min="0" max="3" step="0.1" value="1">
+        </label>
+        <label class="slider-field">
+          <span>自转速度 <strong id="spin-speed-value">1.0×</strong></span>
+          <input id="spin-speed" type="range" min="0" max="3" step="0.1" value="1">
+        </label>
+        <label class="slider-field">
+          <span>地轴倾角 <strong id="obliquity-value">23.5°</strong></span>
+          <input id="obliquity" type="range" min="0" max="90" step="0.5" value="23.5">
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>显示</legend>
+        <label class="check-field">
+          <input id="show-orbits" type="checkbox" checked>
+          <span>轨道线</span>
+        </label>
+        <label class="check-field">
+          <input id="show-axis" type="checkbox" checked>
+          <span>地轴</span>
+        </label>
+        <div class="mode-row">
+          <label><input type="radio" name="proj" id="proj-perspective" value="perspective" checked> 透视</label>
+          <label><input type="radio" name="proj" id="proj-ortho" value="ortho"> 正交 <kbd>O</kbd></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>相机</legend>
+        <label class="check-field">
+          <input id="touring" type="checkbox" checked>
+          <span>环绕漫游 <kbd>空格</kbd></span>
+        </label>
+        <button id="reset-view" type="button">复位视角</button>
+      </fieldset>
+
+      <p id="status" class="status">正在准备场景…</p>
+    </section>
+
+    <section class="stage">
+      <canvas id="gl-canvas" tabindex="0" aria-label="太阳系画布"></canvas>
+      <p id="hint" class="hint">左键拖动接管视角 · 滚轮远近 · O 正交/透视 · 空格暂停或继续漫游</p>
+    </section>
+  </main>
+
+  <!--
+    #version 300 es 必须放在第一行。WebGL 2 用 in / out，不再用 attribute / varying。
+  -->
+  <script id="vertex-shader" type="x-shader/x-vertex">#version 300 es
+in vec3 aPosition;
+in vec3 aNormal;
+in vec2 aTexCoord;
+in vec3 aColor;
+
+uniform mat4 uMVP;
+uniform mat4 uModel;
+uniform float uPointSize;
+
+out vec3 vNormal;
+out vec2 vTex;
+out vec3 vColor;
+
+void main() {
+    gl_Position = uMVP * vec4(aPosition, 1.0);
+    // 缩放是三轴相同的，法线再在片元里归一化即可，不必乘逆转置。
+    vNormal = mat3(uModel) * aNormal;
+    vTex = aTexCoord;
+    vColor = aColor;
+    gl_PointSize = uPointSize;
+}
+</script>
+
+  <script id="fragment-shader" type="x-shader/x-fragment">#version 300 es
+precision mediump float;
+
+in vec3 vNormal;
+in vec2 vTex;
+in vec3 vColor;
+
+uniform sampler2D uTex;
+uniform float uUseTex;
+uniform float uLit;
+uniform float uEmissive;
+uniform float uTwoSided;
+uniform float uAmbient;
+
+out vec4 fColor;
+
+void main() {
+    float shade = 1.0;
+    if (uLit > 0.5 && uEmissive < 0.5) {
+        // 轨道线和星点的法线是 0。只在真正光照的物体上归一化，避免对零向量求单位向量。
+        vec3 n = normalize(vNormal);
+        vec3 lightDir = normalize(vec3(0.45, 0.82, 0.35));
+        // 土星环的法线有一面背对光源。取绝对值后正反面都有亮度。
+        float ndl = uTwoSided > 0.5 ? abs(dot(n, lightDir)) : max(dot(n, lightDir), 0.0);
+        shade = mix(uAmbient, 1.0, ndl);
+    }
+    vec4 tex = texture(uTex, vTex);
+    vec3 base = uUseTex > 0.5 ? tex.rgb : vColor;
+    float alpha = uUseTex > 0.5 ? tex.a : 1.0;
+    if (alpha < 0.04) discard;
+    fColor = vec4(base * shade, alpha);
+}
+</script>
+
+  <script src="Common/webgl-utils.js"></script>
+  <script src="Common/MV.js"></script>
+  <script src="Common/initShaders.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
