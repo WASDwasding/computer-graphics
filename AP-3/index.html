@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<!--
+  文件：index.html
+  AP3 入口。左侧面板调光照与材质，右侧画布画庭院。
+  着色器文本放在 script 标签里，initShaders / 自写编译函数按 id 读取。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AP3 · 光照与纹理</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">计算机图形学 · Assigned Project 3</p>
+      <h1>光照与纹理场景</h1>
+    </div>
+    <p class="topbar-note">WebGL 2.0 · Phong · 阴影贴图 · Cubemap</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="参数面板">
+      <fieldset>
+        <legend>Phong 三分量</legend>
+        <label class="check-field"><input id="enable-ambient" type="checkbox" checked><span>环境光</span></label>
+        <label class="check-field"><input id="enable-diffuse" type="checkbox" checked><span>漫反射</span></label>
+        <label class="check-field"><input id="enable-specular" type="checkbox" checked><span>镜面</span></label>
+        <p class="formula">关掉某一项，画面只剩另外两项。四个组合的截图见 README。</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>着色模型</legend>
+        <div class="mode-row">
+          <label><input type="radio" name="shading" id="shading-phong" value="phong" checked> Phong</label>
+          <label><input type="radio" name="shading" id="shading-blinn" value="blinn"> Blinn</label>
+          <label><input type="radio" name="shading" id="shading-toon" value="toon"> 卡通</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>光源与阴影</legend>
+        <label class="slider-field">
+          <span>平行光方位 <strong id="light-yaw-value">35°</strong></span>
+          <input id="light-yaw" type="range" min="-180" max="180" step="1" value="35">
+        </label>
+        <label class="slider-field">
+          <span>平行光高度 <strong id="light-pitch-value">50°</strong></span>
+          <input id="light-pitch" type="range" min="15" max="85" step="1" value="50">
+        </label>
+        <label class="slider-field">
+          <span>阴影偏移 bias <strong id="shadow-bias-value">0.0020</strong></span>
+          <input id="shadow-bias" type="range" min="0.0001" max="0.02" step="0.0001" value="0.002">
+        </label>
+        <label class="slider-field">
+          <span>软阴影半径 <strong id="shadow-soft-value">2</strong></span>
+          <input id="shadow-soft" type="range" min="0" max="4" step="1" value="2">
+        </label>
+        <label class="slider-field">
+          <span>点光强度 <strong id="point-intensity-value">1.0</strong></span>
+          <input id="point-intensity" type="range" min="0" max="3" step="0.1" value="1">
+        </label>
+        <label class="check-field"><input id="enable-shadow" type="checkbox" checked><span>阴影贴图</span></label>
+        <label class="check-field"><input id="enable-normal" type="checkbox" checked><span>法线贴图（选做）</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>选中物体材质</legend>
+        <p id="selected-label" class="formula">未选中（点击场景中的物体）</p>
+        <div id="material-fields" class="is-disabled">
+          <p class="formula">环境色 RGB</p>
+          <div class="mode-row">
+            <input id="ambient-r" type="range" min="0" max="255" value="40">
+            <input id="ambient-g" type="range" min="0" max="255" value="40">
+            <input id="ambient-b" type="range" min="0" max="255" value="40">
+          </div>
+          <p class="formula">漫反射 RGB</p>
+          <div class="mode-row">
+            <input id="diffuse-r" type="range" min="0" max="255" value="180">
+            <input id="diffuse-g" type="range" min="0" max="255" value="140">
+            <input id="diffuse-b" type="range" min="0" max="255" value="100">
+          </div>
+          <p class="formula">镜面 RGB</p>
+          <div class="mode-row">
+            <input id="specular-r" type="range" min="0" max="255" value="80">
+            <input id="specular-g" type="range" min="0" max="255" value="80">
+            <input id="specular-b" type="range" min="0" max="255" value="80">
+          </div>
+          <label class="slider-field">
+            <span>高光指数 <strong id="shininess-value">32</strong></span>
+            <input id="shininess" type="range" min="1" max="128" step="1" value="32">
+          </label>
+          <label class="slider-field">
+            <span>环境反射 <strong id="reflectivity-value">0.00</strong></span>
+            <input id="reflectivity" type="range" min="0" max="1" step="0.01" value="0">
+          </label>
+          <label class="check-field"><input id="use-texture" type="checkbox"><span>使用漫反射纹理</span></label>
+          <label class="check-field"><input id="use-normal-map" type="checkbox"><span>使用法线贴图</span></label>
+        </div>
+        <button id="clear-selection" type="button">取消选中 · 0</button>
+        <button id="reset-view" type="button">复位视角</button>
+      </fieldset>
+
+      <p id="status" class="status">正在准备场景…</p>
+    </section>
+
+    <section class="stage">
+      <canvas id="gl-canvas" tabindex="0" aria-label="庭院画布"></canvas>
+      <p id="hint" class="hint">左键拖动旋转 · 单击拾取物体 · 滚轮远近 · 空格暂停点光动画</p>
+    </section>
+  </main>
+
+  <!-- 深度通道：只写阴影贴图，不需要颜色 -->
+  <script id="depth-vertex" type="x-shader/x-vertex">#version 300 es
+in vec3 aPosition;
+uniform mat4 uLightMVP;
+void main() {
+    gl_Position = uLightMVP * vec4(aPosition, 1.0);
+}
+</script>
+  <script id="depth-fragment" type="x-shader/x-fragment">#version 300 es
+precision mediump float;
+void main() {}
+</script>
+
+  <!-- 拾取通道：每个物体输出自己的 pickId / 255 -->
+  <script id="pick-vertex" type="x-shader/x-vertex">#version 300 es
+in vec3 aPosition;
+uniform mat4 uMVP;
+void main() {
+    gl_Position = uMVP * vec4(aPosition, 1.0);
+}
+</script>
+  <script id="pick-fragment" type="x-shader/x-fragment">#version 300 es
+precision mediump float;
+uniform float uPickId;
+out vec4 fColor;
+void main() {
+    fColor = vec4(uPickId / 255.0, 0.0, 0.0, 1.0);
+}
+</script>
+
+  <!-- 主通道：Phong + 纹理 + 法线贴图 + 阴影 + Cubemap -->
+  <script id="main-vertex" type="x-shader/x-vertex">#version 300 es
+in vec3 aPosition;
+in vec3 aNormal;
+in vec3 aTangent;
+in vec2 aTexCoord;
+
+uniform mat4 uMVP;
+uniform mat4 uModel;
+uniform mat4 uLightMVP;
+
+out vec3 vWorldPos;
+out vec3 vNormal;
+out vec3 vTangent;
+out vec2 vUV;
+out vec4 vShadowCoord;
+
+void main() {
+    vec4 world = uModel * vec4(aPosition, 1.0);
+    vWorldPos = world.xyz;
+    mat3 normalMat = mat3(uModel);
+    vNormal = normalize(normalMat * aNormal);
+    vTangent = normalize(normalMat * aTangent);
+    vUV = aTexCoord;
+    // 偏置到 [0,1] 的阴影贴图像素坐标。
+    vShadowCoord = uLightMVP * vec4(aPosition, 1.0);
+    gl_Position = uMVP * vec4(aPosition, 1.0);
+}
+</script>
+
+  <script id="main-fragment" type="x-shader/x-fragment">#version 300 es
+precision mediump float;
+
+in vec3 vWorldPos;
+in vec3 vNormal;
+in vec3 vTangent;
+in vec2 vUV;
+in vec4 vShadowCoord;
+
+uniform vec3 uCameraPos;
+uniform vec3 uAmbientColor;
+uniform vec3 uDiffuseColor;
+uniform vec3 uSpecularColor;
+uniform float uShininess;
+uniform float uReflectivity;
+
+uniform float uEnableAmbient;
+uniform float uEnableDiffuse;
+uniform float uEnableSpecular;
+uniform float uEnableShadow;
+uniform float uEnableNormal;
+uniform float uUseTexture;
+uniform float uUseNormalMap;
+uniform float uShadingMode; // 0 phong, 1 blinn, 2 toon
+uniform float uSelected;
+uniform float uReceiveShadow;
+
+uniform vec3 uDirLightDir;
+uniform vec3 uDirLightColor;
+uniform vec3 uPointLightPos;
+uniform vec3 uPointLightColor;
+uniform float uPointIntensity;
+uniform float uShadowBias;
+uniform float uShadowSoft;
+
+uniform sampler2D uAlbedo;
+uniform sampler2D uNormalMap;
+uniform sampler2D uShadowMap;
+uniform samplerCube uEnvMap;
+
+out vec4 fColor;
+
+float shadowFactor(vec4 shadowCoord) {
+    vec3 proj = shadowCoord.xyz / shadowCoord.w;
+    proj = proj * 0.5 + 0.5;
+    if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z > 1.0) {
+        return 1.0;
+    }
+    float bias = uShadowBias;
+    float radius = uShadowSoft;
+    if (radius < 0.5) {
+        float closest = texture(uShadowMap, proj.xy).r;
+        return proj.z - bias > closest ? 0.35 : 1.0;
+    }
+    // 3×3 PCF：在阴影贴图上采一圈邻近像素，阴影边缘会软一点。
+    float texel = 1.0 / 2048.0;
+    float sum = 0.0;
+    for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+            vec2 offset = vec2(float(x), float(y)) * texel * radius;
+            float closest = texture(uShadowMap, proj.xy + offset).r;
+            sum += proj.z - bias > closest ? 0.35 : 1.0;
+        }
+    }
+    return sum / 9.0;
+}
+
+vec3 shadeOne(vec3 N, vec3 V, vec3 L, vec3 lightColor, vec3 albedo, float atten, float shadow) {
+    float ndl = max(dot(N, L), 0.0);
+    if (uShadingMode > 1.5) {
+        if (ndl > 0.85) ndl = 1.0;
+        else if (ndl > 0.55) ndl = 0.7;
+        else if (ndl > 0.25) ndl = 0.4;
+        else ndl = 0.15;
+    }
+    vec3 diffuse = albedo * lightColor * ndl * uEnableDiffuse;
+
+    vec3 specular = vec3(0.0);
+    if (uEnableSpecular > 0.5 && uShadingMode < 1.5) {
+        float spec = 0.0;
+        if (uShadingMode < 0.5) {
+            vec3 R = reflect(-L, N);
+            spec = pow(max(dot(R, V), 0.0), uShininess);
+        } else {
+            vec3 H = normalize(L + V);
+            spec = pow(max(dot(N, H), 0.0), uShininess);
+        }
+        specular = uSpecularColor * lightColor * spec;
+    }
+    return (diffuse + specular) * atten * shadow;
+}
+
+void main() {
+    // 有纹理时漫反射颜色来自贴图；否则用材质的 diffuse。
+    vec3 albedo = uUseTexture > 0.5 ? texture(uAlbedo, vUV).rgb : uDiffuseColor;
+
+    vec3 N = normalize(vNormal);
+    if (uEnableNormal > 0.5 && uUseNormalMap > 0.5) {
+        vec3 T = normalize(vTangent);
+        T = normalize(T - N * dot(N, T));
+        vec3 B = cross(N, T);
+        mat3 TBN = mat3(T, B, N);
+        vec3 mapN = texture(uNormalMap, vUV).xyz * 2.0 - 1.0;
+        N = normalize(TBN * mapN);
+    }
+
+    vec3 V = normalize(uCameraPos - vWorldPos);
+    float shadow = 1.0;
+    if (uEnableShadow > 0.5 && uReceiveShadow > 0.5) {
+        shadow = shadowFactor(vShadowCoord);
+    }
+
+    vec3 color = uAmbientColor * albedo * uEnableAmbient;
+    color += shadeOne(N, V, normalize(uDirLightDir), uDirLightColor, albedo, 1.0, shadow);
+
+    vec3 toPoint = uPointLightPos - vWorldPos;
+    float dist = length(toPoint);
+    vec3 Lp = toPoint / max(dist, 0.001);
+    float atten = uPointIntensity / (1.0 + 0.12 * dist + 0.04 * dist * dist);
+    color += shadeOne(N, V, Lp, uPointLightColor, albedo, atten, 1.0);
+
+    if (uReflectivity > 0.001) {
+        vec3 R = reflect(-V, N);
+        color = mix(color, texture(uEnvMap, R).rgb, uReflectivity);
+    }
+
+    if (uSelected > 0.5) {
+        color = mix(color, vec3(1.0, 0.82, 0.15), 0.42);
+        float edge = pow(1.0 - max(dot(N, V), 0.0), 1.8);
+        color += vec3(1.0, 0.7, 0.1) * edge * 0.9;
+    }
+
+    fColor = vec4(color, 1.0);
+}
+</script>
+
+  <script src="Common/webgl-utils.js"></script>
+  <script src="Common/MV.js"></script>
+  <script src="Common/initShaders.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
