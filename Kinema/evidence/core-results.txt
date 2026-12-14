@@ -1,0 +1,25 @@
+✔ 矩阵栈、局部逆变换、独立分支与骨长 (1.8957ms)
+✔ 所有 18 个关节/夹爪通道均在统一边界截断 (0.2653ms)
+✔ 解析两关节 IK 与 FK 的三维往返、奇点和不可达投影 (6.446ms)
+✔ 分支 FABRIK 同时约束双足和右手，超出固定肩工作域仍能伸手 (10.9093ms)
+✔ 左右支撑交替、支撑鞋底不滑、步长改变真实落脚点 (30.959ms)
+✔ 记录完整实际姿势，线性与保形三次 Bézier 经过相同关键帧并遵守限位 (3.9099ms)
+✔ 接触与合拢双门槛、手部相对变换和盒外释放 (0.947ms)
+✔ 两组步长下的完整搬运、暂停和复位重演 (33.5484ms)
+✔ 正交鼠标射线与水平工作面在旋转、缩放后仍互逆 (0.4469ms)
+✔ 抓取全程夹爪不穿过方块、桌板和料盒边缘 (104.9514ms)
+✔ timeline guard detects a claw crossing the raised thigh between two valid frames (10.7745ms)
+✔ nonuniform timeline retains exact key times and continuous Bezier tangents (18.9503ms)
+✔ dance retarget holds foot plants, respects floor and keeps the tracked gestures continuous (632.6813ms)
+✔ dance preserves clearance between physical shoes, shins and thighs (455.6013ms)
+✔ dance keeps the held arm and the painted joint axles continuous through the ending (515.9331ms)
+✔ dance uses the inspected stage landmarks with continuous play speed (3.3695ms)
+✔ frame-inspected drum onsets, accents and releases resolve on the original stage clock (0.1222ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1910.4661

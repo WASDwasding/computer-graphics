@@ -1,0 +1,28 @@
+{
+  "hidden_triple_click": true,
+  "stage_objects_moved_out": true,
+  "escape_restores": true,
+  "completed_full_choreography": true,
+  "live_transfer_resumed": true,
+  "recorded_frames_preserved": true,
+  "silent_dance": true,
+  "browser_errors": [],
+  "headed_edge": true,
+  "media_requests": [],
+  "media_play_calls": 0,
+  "full_duration_s": 29.4755,
+  "expected_duration_s": 29.47275,
+  "browser": "159.0.4402.55",
+  "entry": "index.html",
+  "system_mute_before": false,
+  "system_mute_restored": true,
+  "measured_audio_samples": 462,
+  "audio_measurement": "Windows Core Audio meter, scoped to this test's Edge process tree",
+  "dance_clock_range": [
+    0.25720000001192056,
+    29.438100000011925
+  ],
+  "peak": 0,
+  "samples_with_audio_sessions": 0,
+  "ending_chest_frames_saved": 3
+}

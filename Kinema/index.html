@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#181818">
+  <meta name="description" content="KINEMA 运动学实验室。交互演示人形搬运机器人的层次建模、正逆运动学、双腿步态和关键帧插值。">
+  <title>人形搬运机器人 · Kinema 运动学实验室</title>
+  <link rel="icon" href="assets/kinema.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/icons.css">
+  <link rel="canonical" href="https://wasdwasding.github.io/computer-graphics/Kinema/">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/math.js"></script>
+  <script defer src="js/rig.js"></script>
+  <script defer src="js/ik.js"></script>
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/workcell.js"></script>
+  <script defer src="js/dance-track.js"></script>
+  <script defer src="js/dance.js"></script>
+  <script defer src="js/geometry.js"></script>
+  <script defer src="js/scene.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+<header class="mast"><div class="mast-inner">
+  <div class="brand"><strong id="kinema-logo"><img src="assets/kinema.svg" alt="" width="32" height="32">KINEMA</strong><span>运动学实验室</span></div>
+  <div class="system"><p class="project">COMPUTER GRAPHICS <span>/</span> TERM PROJECT <b>05</b></p>
+    <div class="engine" id="engine" role="status"><i></i>图形初始化</div></div>
+</div></header>
+<main>
+  <div class="heading">
+    <h1>人形搬运机器人</h1>
+    <nav class="modes" aria-label="工作模式">
+      <button data-mode="transfer" aria-pressed="true"><i class="icon package" aria-hidden="true"></i>搬运任务</button>
+      <button data-mode="fk" aria-pressed="false"><i class="icon graph" aria-hidden="true"></i>关节 FK</button>
+      <button data-mode="ik" aria-pressed="false"><i class="icon target" aria-hidden="true"></i>解析 IK</button>
+      <button data-mode="body" aria-pressed="false"><i class="icon person-arms-spread" aria-hidden="true"></i>全身 FABRIK</button>
+      <button data-mode="gait" aria-pressed="false"><i class="icon person-simple-walk" aria-hidden="true"></i>程序步态</button>
+    </nav>
+    <button id="reset-work" title="机器人与方块回到起点，保留本次录帧"><i class="icon arrow-counter-clockwise" aria-hidden="true"></i>重置场景</button>
+  </div>
+  <div class="workspace">
+    <section class="viewport card" aria-label="三维工作区">
+      <div class="view-head"><h2><i class="icon cube-focus" aria-hidden="true"></i>三维工作区</h2><div class="view-tools">
+        <div class="seg"><button id="solid" aria-pressed="true"><i class="icon cube" aria-hidden="true"></i>实体</button><button id="bones" aria-pressed="false"><i class="icon line-segments" aria-hidden="true"></i>骨架</button></div>
+        <button id="camera-hand" aria-pressed="false" title="跟随右手，查看夹爪接触位置"><i class="icon hand-eye" aria-hidden="true"></i>手部特写</button>
+        <button id="camera-home" aria-label="恢复默认视角" title="恢复默认视角"><i class="icon frame-corners" aria-hidden="true"></i></button></div></div>
+      <div class="stage" id="stage">
+        <canvas id="view" tabindex="0" aria-label="机器人三维工作台，拖动旋转，滚轮缩放。IK 模式点击或拖动设置目标"></canvas>
+        <div class="scene-tag" id="table-tag"><b>A</b> 取件台</div><div class="scene-tag" id="bin-tag"><b>B</b> 料盒</div>
+        <div class="scene-tag root-tag" id="root-tag" hidden>骨盆根</div>
+        <i class="target-mark" id="target-mark" hidden aria-hidden="true"></i>
+        <div class="view-hint mouse-simple" id="view-hint">拖动旋转 · 滚轮缩放</div>
+        <div class="view-zoom"><button id="zoom-out" aria-label="缩小视图"><i class="icon minus" aria-hidden="true"></i></button><button id="zoom-in" aria-label="放大视图"><i class="icon plus" aria-hidden="true"></i></button></div>
+        <div id="dance-status" role="status" hidden><span>KINEMA AFTER HOURS</span><small>Esc 返回工作台</small></div>
+        <div id="error" role="alert" hidden></div>
+      </div>
+      <div class="readout"><span class="read-title"><i class="icon crosshair-simple" aria-hidden="true"></i>右手末端</span>
+        <div class="axes"><span>X <b id="hand-x">—</b></span><span>Y <b id="hand-y">—</b></span><span>Z <b id="hand-z">—</b></span></div><small>m</small>
+        <span class="projection"><i class="icon cube-transparent" aria-hidden="true"></i>正交投影</span></div>
+    </section>
+    <aside class="inspector card" aria-label="模式控制">
+      <div class="ins-head"><h2><i class="icon sliders-horizontal" aria-hidden="true"></i><span id="ins-title">搬运控制</span></h2><p id="ins-en">TRANSFER</p></div>
+      <div id="pane-transfer" class="pane">
+        <div class="status-line"><span>当前阶段</span><strong id="phase" role="status">就绪</strong></div>
+        <ol class="progress" id="progress">
+          <li>走向取件台<i class="icon person-simple-walk" aria-hidden="true"></i></li>
+          <li>对准并夹持<i class="icon hand-grabbing" aria-hidden="true"></i></li>
+          <li>搬运至料盒<i class="icon path" aria-hidden="true"></i></li>
+          <li>释放并落稳<i class="icon box-arrow-down" aria-hidden="true"></i></li>
+        </ol>
+        <div class="action-row"><button class="primary" id="demo">▶ 开始搬运</button><button id="hold" disabled>暂停</button></div>
+        <div class="object-info"><span><i class="icon cube" aria-hidden="true"></i>方块状态</span><strong id="cube-state">取件台上</strong></div>
+        <p class="message" id="task-note" aria-live="polite"></p>
+        <details id="manual"><summary><i class="icon stack-simple" aria-hidden="true"></i>分步操作<i class="icon caret-down" aria-hidden="true"></i></summary><div class="manual-grid">
+          <button data-command="toPick">走到取件台</button><button data-command="reach">伸向方块</button>
+          <button data-command="grasp">合拢夹爪</button><button data-command="raise">抬起方块</button>
+          <button data-command="toBin">走到料盒</button><button data-command="align">伸向料盒</button>
+          <button data-command="release">张开夹爪</button></div></details>
+      </div>
+      <div id="pane-fk" class="pane" hidden>
+        <label class="select-row">关节组<select id="joint-group">
+          <option value="rArm">右臂 · 工作手</option><option value="lArm">左臂</option><option value="rLeg">右腿</option><option value="lLeg">左腿</option><option value="trunk">躯干与头部</option></select></label>
+        <div id="joint-controls"></div><p class="tip">拖动滑条调整姿势。选中滑条后可用方向键微调，端点为关节限位。</p>
+      </div>
+      <div id="pane-target" class="pane" hidden>
+        <p class="tip first">点击或拖动圆环指定目标，金色点为手端。调整 Y 可改变拾取平面高度。</p>
+        <div id="target-controls"></div>
+        <div class="button-pair"><button id="near">近处目标</button><button id="far">远处目标</button></div>
+        <div class="status-line feedback"><strong id="reach-state">—</strong><span id="reach-error"></span></div>
+        <div id="body-metrics" hidden></div>
+      </div>
+      <div id="pane-gait" class="pane" hidden>
+        <div id="gait-controls"></div><div class="action-row"><button class="primary" id="walk">▶ 开始行走</button><button id="step-once">走一步</button></div>
+        <div class="object-info"><span>支撑状态</span><strong id="support">双足接地</strong></div>
+        <div class="object-info"><span>最近异侧落脚间距</span><strong id="spacing">—</strong></div>
+      </div>
+    </aside>
+  </div>
+  <section class="timeline card" aria-label="关键帧时间线">
+    <div class="time-head"><div class="time-title"><h2><i aria-hidden="true" class="icon diamonds-four"></i>关键帧时间线</h2><span id="key-count">0 帧</span></div>
+      <div class="time-actions"><button id="record" class="record"><i aria-hidden="true"></i>录入到末尾</button><button id="insert-key" class="selection-plus" disabled>在游标处添加</button><button id="delete-key" disabled aria-label="删除选中帧"><i class="icon trash-simple" aria-hidden="true"></i>删除选中帧</button><button id="play" disabled>▶ 播放</button></div></div>
+    <div class="track-layout"><output id="clock">0.00 s</output><div class="track">
+      <input type="range" id="scrub" min="0" max="1" step=".001" value="0" aria-label="时间游标" disabled><div class="key-marks" id="marks"></div></div></div>
+    <div class="time-foot"><div class="interpolators"><span>插值</span><div class="seg"><button id="linear" aria-pressed="true">线性</button><button id="bezier" aria-pressed="false">Bézier</button></div></div>
+      <label class="check"><input type="checkbox" id="compare"> 同帧骨架对照</label><button id="exit-preview" hidden>退出姿势预览</button><span id="time-note" class="info" role="status">录入两个姿势后可播放</span></div>
+  </section>
+</main></body></html>

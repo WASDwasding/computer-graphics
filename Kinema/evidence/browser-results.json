@@ -1,0 +1,96 @@
+{
+  "checked_at": "2026-12-12T18:02:10+08:00",
+  "measurements": {
+    "实际浏览器与绘图": {
+      "browser": "159.0.4402.55",
+      "entry": "start.cmd → index.html",
+      "context": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "colored_pixels": 5359,
+      "dark_pixels": 272881
+    },
+    "必做1 层次与骨架": {
+      "nodes": 16,
+      "other_branch_displacement_m": 0.0
+    },
+    "必做2 FK 操控与限位": {
+      "rHand_displacement_m": 0.8568850757428854,
+      "groups_driven": 5
+    },
+    "必做3 实姿录制和回放": {
+      "angles_deg": [
+        -35,
+        80,
+        15
+      ],
+      "duration_s": 2
+    },
+    "选做4 Bézier 同帧对照": {
+      "same_time_s": 0.25,
+      "linear_deg": -6.25,
+      "bezier_deg": -17.03125,
+      "shared_key_times_s": [
+        0,
+        1,
+        2
+      ]
+    },
+    "必做4 鼠标指定三维 IK": {
+      "reachable_error_m": 5.438959822042073e-16,
+      "unreachable_error_m": 0.2981857547473977
+    },
+    "选做1 分支 FABRIK": {
+      "fixed_shoulder_shortfall_m": 0.11745468206406884,
+      "pelvis_shift_m": 0.11231419488243856,
+      "spine_deg": 15.218606863351145,
+      "foot_errors_m": [
+        4.1797996724541606e-05,
+        4.179799672452923e-05
+      ],
+      "hand_error_m": 1.392260390852153e-06
+    },
+    "选做2 程序步态": {
+      "first_foot": "l",
+      "next_foot": "r",
+      "measured_steps_m": [
+        0.17999999999999994,
+        0.4
+      ],
+      "support_fk_error_m": 1.3092278833360675e-16,
+      "support_slip_m": 5.661048867003676e-16
+    },
+    "时间线与搬运独立": {
+      "held_pose_restored": true,
+      "placed_block_unchanged": true
+    },
+    "选做3 抓取搬运放置": {
+      "automatic_cycles": 2,
+      "manual_cycles": 1,
+      "distant_grasp": "blocked",
+      "held_while_paused": true,
+      "release_settled_xyz_m": [
+        -0.74,
+        0.55,
+        1.2099999999999997
+      ],
+      "manual_end_xyz_m": [
+        -0.74,
+        0.55,
+        1.2099999999999997
+      ]
+    },
+    "关键帧单帧删除": {
+      "other_frames_preserved": true,
+      "empty_timeline_reusable": true
+    },
+    "页面完整性": {
+      "script_or_console_errors": [],
+      "narrow_viewport_px": 390,
+      "horizontal_overflow": false
+    },
+    "本机静态子目录": {
+      "path": "/term05/",
+      "loaded_relative_resources": 18,
+      "http_errors": []
+    }
+  }
+}
