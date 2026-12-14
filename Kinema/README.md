@@ -4,14 +4,6 @@
 
 在线运行：<https://wasdwasding.github.io/computer-graphics/Kinema/>
 
-## Windows 本地启动
-
-1. 将 ZIP 完整解压，打开 **Kinema** 文件夹。保留其中的 `js`、`assets` 和样式表。可先查看[快速使用说明](00-先读我.txt)。
-2. 双击 **start.cmd**。启动器优先使用本机 Microsoft Edge 打开同目录的 **index.html**。初始页面应出现黄色人形机器人、取件台、料盒，以及右上角的 **WebGL 2.0**。
-3. 点击 **开始搬运** 即可观看完整循环。用 **暂停 / 继续** 停在任一阶段。完成时面板显示「搬运完成」「料盒内」，从斜上方可看到盒底的方块。
-
-网页使用相对路径、经典脚本和程序生成的网格。本地演示无需安装 Node、Python 或前端依赖，也可以在支持 WebGL 2.0 的浏览器中直接打开 **index.html**。如渲染初始化失败，页面会显示具体错误，可先检查浏览器的图形加速设置。
-
 ## 桌面工作台
 
 [工作台预览](review/stage-1707x920.png) · [窗口检查](review/layout-results.json)
